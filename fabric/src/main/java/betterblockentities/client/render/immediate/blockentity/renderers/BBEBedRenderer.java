@@ -77,7 +77,7 @@ public class BBEBedRenderer implements BlockEntityRenderer<BedBlockEntity, BedRe
         BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTicks, cameraPosition, breakProgress);
         state.color = blockEntity.getColor();
         state.facing = blockEntity.getBlockState().getValue(BedBlock.FACING);
-        state.part = blockEntity.getBlockState().getValue(BedBlock.PART);
+        state.isHead = blockEntity.getBlockState().getValue(BedBlock.PART) == BedPart.HEAD;
         if (blockEntity.getLevel() != null) {
             DoubleBlockCombiner.NeighborCombineResult<? extends BedBlockEntity> combineResult = DoubleBlockCombiner.combineWithNeigbour(
                     BlockEntityType.BED,
@@ -100,14 +100,14 @@ public class BBEBedRenderer implements BlockEntityRenderer<BedBlockEntity, BedRe
         poseStack.pushPose();
         poseStack.mulPose(modelTransform(state.facing));
 
-        this.submitPiece(state, state.part, sprite, poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.breakProgress, 0);
+        this.submitPiece(state, state.isHead, sprite, poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.breakProgress, 0);
 
         poseStack.popPose();
     }
 
     public void submitPiece(
             final BedRenderState state,
-            final BedPart part,
+            final boolean isHead,
             final SpriteId sprite,
             final PoseStack poseStack,
             final SubmitNodeCollector submitNodeCollector,
@@ -116,7 +116,7 @@ public class BBEBedRenderer implements BlockEntityRenderer<BedBlockEntity, BedRe
             final ModelFeatureRenderer.CrumblingOverlay breakProgress,
             final int outlineColor
     ) {
-        Model.Simple model = this.getPieceModel(part);
+        Model.Simple model = this.getPieceModel(isHead);
 
         BlockEntityRenderStateExt stateExt = (BlockEntityRenderStateExt)state;
 
@@ -126,11 +126,8 @@ public class BBEBedRenderer implements BlockEntityRenderer<BedBlockEntity, BedRe
         }
     }
 
-    private Model.Simple getPieceModel(final BedPart part) {
-        return switch (part) {
-            case HEAD -> this.headModel;
-            case FOOT -> this.footModel;
-        };
+    private Model.Simple getPieceModel(final boolean isHead) {
+        return isHead ? this.headModel : this.footModel;
     }
 
     private static Transformation createModelTransform(final Direction direction) {
@@ -146,8 +143,8 @@ public class BBEBedRenderer implements BlockEntityRenderer<BedBlockEntity, BedRe
         return (Transformation)TRANSFORMATIONS.get(direction);
     }
 
-    public void getExtents(final BedPart part, final Consumer<Vector3fc> output) {
+    public void getExtents(final boolean isHead, final Consumer<Vector3fc> output) {
         PoseStack poseStack = new PoseStack();
-        this.getPieceModel(part).root().getExtentsForGui(poseStack, output);
+        this.getPieceModel(isHead).root().getExtentsForGui(poseStack, output);
     }
 }
